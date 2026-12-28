@@ -13,6 +13,7 @@ mod ram;
 mod screen;
 mod tray;
 mod ui;
+mod update;
 mod wled;
 
 use config::*;
@@ -23,6 +24,7 @@ use std::time::{Duration, Instant};
 const HELP: &str = r#"lueur               démarre le moteur et ouvre l'interface
 lueur --tray        démarre le moteur seul (icône près de l'horloge)
 lueur ui            ouvre l'interface d'un moteur déjà lancé
+lueur version       affiche le numéro de version
 lueur quitter       arrête le moteur proprement
 lueur cmd <json>    envoie un ordre au moteur, ex. {"cmd":"SetEffect","id":"builtin/Feu"}
 lueur import        reprend plugins, effets et disposition d'un SignalRGB installé
@@ -45,6 +47,14 @@ fn main() {
         None => daemon(true),
         Some("--tray") => daemon(false),
         Some("ui") => ui::run(&a[1..]),
+        Some("version") => {
+            println!("{}", update::VERSION);
+            Ok(())
+        }
+        Some("apres-maj") => {
+            update::wait_for(num(0) as u32);
+            daemon(true)
+        }
         Some("quitter") => ipc::Client::connect().and_then(|mut c| c.call::<serde_json::Value>(&ipc::Req::Quit)).map(|_| ()),
         Some("cmd") => serde_json::from_str::<ipc::Req>(&a[1..].join(" "))
             .map_err(Into::into)
@@ -97,6 +107,7 @@ fn daemon(show: bool) -> anyhow::Result<()> {
     ipc::serve(sh.clone())?;
     first_import(&sh);
     let th = ipc::start(&sh);
+    update::watch(sh.clone());
     if show {
         tray::open_ui();
     }

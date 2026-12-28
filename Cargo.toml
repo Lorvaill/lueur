@@ -1,8 +1,10 @@
 [package]
 name = "lueur"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Contrôle RGB unifié, natif et léger"
+license = "MIT"
+repository = "https://github.com/Lorvaill/lueur"
 
 [dependencies]
 anyhow = "1"

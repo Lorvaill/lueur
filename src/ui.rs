@@ -117,6 +117,8 @@ struct App {
     lib_search: String,
     strip: usize,
     ip: String,
+    /// Version dont la proposition a été remise à plus tard.
+    later: String,
     shot: Option<String>,
     born: Instant,
 }
@@ -343,6 +345,7 @@ impl App {
             lib_search: String::new(),
             strip: 30,
             ip: String::new(),
+            later: String::new(),
             shot,
             born: Instant::now(),
         }
@@ -827,6 +830,44 @@ impl App {
         }
     }
 
+    fn update_banner(&mut self, ui: &mut Ui) {
+        let u = self.st.update.clone();
+        if u.version.is_empty() || u.version == self.later {
+            return;
+        }
+        card(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.set_width((ui.available_width() - 330.0).max(200.0));
+                    ui.label(semi(format!("Nouvelle version disponible : {}", u.version), 14.5));
+                    match (u.step.as_str(), u.error.as_str()) {
+                        ("", "") => ui.label(dim("Lueur se ferme puis se rouvre tout seul. Tes réglages sont gardés.")),
+                        ("", e) => ui.colored_label(BAD, e),
+                        ("relance", _) => ui.label(dim("Redémarrage…")),
+                        _ => ui.label(dim("Téléchargement en cours…")),
+                    };
+                });
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if !u.step.is_empty() {
+                        ui.spinner();
+                        return;
+                    }
+                    if ui.add(Button::new(RichText::new("Mettre à jour").color(BG)).fill(ACC)).clicked() {
+                        self.st.update.step = "telechargement".into();
+                        self.send(Req::Update);
+                    }
+                    if ui.button("Plus tard").clicked() {
+                        self.later = u.version.clone();
+                    }
+                    if ui.button("Nouveautés").on_hover_text("Ouvre la page de cette version sur GitHub").clicked() {
+                        let _ = std::process::Command::new("explorer").arg(crate::update::page(&u.version)).spawn();
+                    }
+                });
+            });
+        });
+        ui.add_space(10.0);
+    }
+
     fn settings(&mut self, ui: &mut Ui) {
         ui.label(semi("Réglages", 22.0));
         let row = |ui: &mut Ui, t: &str, h: &str, f: &mut dyn FnMut(&mut Ui)| {
@@ -886,6 +927,23 @@ impl App {
             });
             ui.add_space(8.0);
             card(ui, |ui| {
+                row(ui, "Prévenir des nouvelles versions", "Une recherche sur GitHub au démarrage puis chaque jour. Rien ne s'installe sans ton accord.", &mut |ui| {
+                    let mut on = self.st.cfg.updates;
+                    if toggle(ui, &mut on).changed() {
+                        self.st.cfg.updates = on;
+                        self.send(Req::Updates { on });
+                    }
+                });
+                ui.separator();
+                row(ui, "Version", &format!("Tu as Lueur {}.", self.st.version), &mut |ui| {
+                    if ui.button("Chercher maintenant").clicked() {
+                        self.later.clear();
+                        self.send(Req::UpdateCheck);
+                    }
+                });
+            });
+            ui.add_space(8.0);
+            card(ui, |ui| {
                 row(ui, "Moteur", &format!("Premières LED allumées {} ms après le lancement.", self.st.first_light_ms), &mut |ui| {
                     if ui.button("Arrêter le moteur").clicked() {
                         self.send(Req::Quit);
@@ -921,6 +979,7 @@ impl eframe::App for App {
             if self.st.paused && !self.st.user_paused && !self.st.conflicts.is_empty() {
                 ui.colored_label(WARN, "SignalRGB est ouvert : Lueur s'est mis en pause et reprendra dès sa fermeture.");
             }
+            self.update_banner(ui);
             match self.page {
                 Page::Effects => self.effects(ui),
                 Page::Layout => self.layout(ui),
@@ -928,6 +987,10 @@ impl eframe::App for App {
                 Page::Settings => self.settings(ui),
             }
         });
+        if self.st.update.step == "relance" {
+            // Le moteur mis à jour rouvre une fenêtre à jour elle aussi.
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        }
         let t = self.l.toast.lock().unwrap().clone();
         if let Some((s, ok, _)) = t.filter(|t| t.2.elapsed() < Duration::from_secs(6)) {
             Area::new(Id::unique("toast")).anchor(Align2::RIGHT_BOTTOM, vec2(-20.0, -20.0)).show(&ctx, |ui| {

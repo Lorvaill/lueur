@@ -1,6 +1,6 @@
 //! Dialogue daemon ↔ interface : canal nommé local, une requête JSON par ligne.
 use crate::config::*;
-use crate::{effect, engine, import, ram, wled};
+use crate::{effect, engine, import, ram, update, wled};
 use anyhow::{anyhow, Result};
 use base64::Engine as _;
 use interprocess::local_socket::{prelude::*, GenericNamespaced, ListenerOptions};
@@ -43,6 +43,10 @@ pub enum Req {
     RemoveEffect { id: String },
     Wled { on: bool },
     RamSetup { on: bool },
+    /// Recherche automatique des mises à jour.
+    Updates { on: bool },
+    UpdateCheck,
+    Update,
     /// Réservé à l'assistant RAM.
     Ram { sticks: Vec<ram::Stick> },
     Quit,
@@ -61,6 +65,8 @@ pub struct State {
     pub autostart: bool,
     pub can_import: bool,
     pub ram_installed: bool,
+    pub version: String,
+    pub update: update::Update,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -114,6 +120,8 @@ fn handle(sh: &Arc<Shared>, r: Req) -> Result<Value> {
                 autostart: autostart(),
                 can_import: import::available(),
                 ram_installed: ram::installed(),
+                version: update::VERSION.into(),
+                update: sh.update.lock().unwrap().clone(),
             })?)
         }
         Req::Frame => {
@@ -254,6 +262,13 @@ fn handle(sh: &Arc<Shared>, r: Req) -> Result<Value> {
             ram::elevate(if on { "ram-installer" } else { "ram-retirer" })?;
             done
         }
+        Req::Updates { on } => {
+            sh.edit(|c| c.updates = on);
+            done
+        }
+        // Une version trouvée s'affiche d'elle-même dans la fenêtre.
+        Req::UpdateCheck => Ok(if update::check(sh)? { Value::Null } else { "Tu as déjà la dernière version.".into() }),
+        Req::Update => update::begin(sh).map(|_| Value::Null),
         Req::Ram { sticks } => Ok(serde_json::to_value(ram::colors(sh, &sticks))?),
         Req::Quit => {
             sh.quit.store(true, SeqCst);

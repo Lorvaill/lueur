@@ -8,7 +8,16 @@ Alors oui, il n'y aura pas tout l'écosystème derrière SignalRGB, mais c'est e
 
 Si vous n'y connaissez rien, n'hésitez pas à brancher votre assistant IA dessus et il pourra vous aider.
 
-Ci-dessous, les spécifications techniques pour les nerds. Et sinon, allez juste dans releases, prenez la dernière, le .exe, téléchargez et installez.
+## Installation
+
+Il faut d'abord passer par SignalRGB. Lueur utilise ses plugins pour parler à vos appareils, mais ils ne sont pas à moi, donc je n'ai pas le droit de les publier ici. À la place, Lueur les copie depuis votre PC.
+
+1. Installez [SignalRGB](https://signalrgb.com/) et lancez-le. Il détecte votre matériel et télécharge les plugins.
+2. Une fois que vos appareils s'affichent, quittez-le complètement, y compris l'icône près de l'horloge. Tant qu'il tourne, Lueur reste en pause.
+3. Allez dans [releases](https://github.com/Lorvaill/lueur/releases/latest), prenez le `.exe` de la dernière version, mettez-le dans un dossier où il pourra rester, et lancez-le. Il récupère les plugins tout seul au premier démarrage. Si Windows affiche un avertissement, c'est parce que le programme n'est pas signé : cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
+4. Si vos appareils s'allument avec Lueur, vous pouvez virer SignalRGB. Les plugins restent chez vous.
+
+Ci-dessous, les spécifications techniques pour les nerds.
 
 ## Utilisation
 

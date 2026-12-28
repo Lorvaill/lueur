@@ -97,6 +97,8 @@ pub struct Config {
     pub layout: String,
     /// Chercher et piloter des contrôleurs WLED (rubans Wi-Fi). Éteint par défaut.
     pub wled_on: bool,
+    /// Chercher une nouvelle version au démarrage puis chaque jour.
+    pub updates: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -111,6 +113,7 @@ impl Default for Config {
             imported: false,
             layout: "chacun".into(),
             wled_on: false,
+            updates: true,
         }
     }
 }
@@ -203,6 +206,7 @@ pub struct Shared {
     pub effect_error: Mutex<String>,
     pub effect_fps: AtomicU32,
     pub conflicts: Mutex<Vec<String>>,
+    pub update: Mutex<crate::update::Update>,
     pub started: std::time::Instant,
     pub first_light_ms: AtomicU64,
 }
@@ -225,6 +229,7 @@ impl Shared {
             effect_error: Mutex::new(String::new()),
             effect_fps: AtomicU32::new(0),
             conflicts: Mutex::new(vec![]),
+            update: Default::default(),
             started: std::time::Instant::now(),
             first_light_ms: AtomicU64::new(0),
         })
