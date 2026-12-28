@@ -1,0 +1,25 @@
+<head><title>Pluie</title>
+<meta description="Des gouttes lumineuses qui tombent."/>
+<meta property="col" label="Gouttes" type="color" default="#35b6ff">
+<meta property="bg" label="Fond" type="color" default="#020714" tooltip="Couleur derrière les gouttes.">
+<meta property="rate" label="Densité" type="number" min="1" max="100" default="35" tooltip="Nombre de gouttes qui tombent.">
+<meta property="speed" label="Vitesse" type="number" min="1" max="100" default="40" tooltip="Vitesse de chute des gouttes.">
+</head>
+<canvas id="k" width="320" height="200"></canvas>
+<script>
+const k = document.getElementById("k"), x = k.getContext("2d");
+const loop = (f) => { let t = 0; const g = () => { t += 1 / 60; f(t); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const fill = (c) => { x.fillStyle = c; x.fillRect(0, 0, 320, 200); };
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { a = rgb(a); b = rgb(b); return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
+const d = [];
+loop(() => {
+  fill(bg);
+  if (Math.random() < rate / 60) d.push({ x: Math.random() * 320, y: -50, v: 0.7 + Math.random() * 0.6 });
+  for (let i = d.length - 1; i >= 0; i--) {
+    const q = d[i]; q.y += q.v * speed / 8; if (q.y > 260) { d.splice(i, 1); continue; }
+    const g = x.createLinearGradient(0, q.y - 50, 0, q.y); g.addColorStop(0, col + "00"); g.addColorStop(1, col);
+    x.fillStyle = g; x.fillRect(q.x - 7, q.y - 50, 14, 50);
+  }
+});
+</script>

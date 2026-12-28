@@ -1,0 +1,43 @@
+<head><title>Égaliseur musical</title>
+<meta description="Une couleur fixe au repos. Dès qu'il y a du son, la deuxième couleur danse par-dessus avec le spectre."/>
+<meta property="c1" label="Couleur au repos" type="color" default="#ff0000" tooltip="Couleur fixe de toutes les LED quand il n'y a aucun son.">
+<meta property="c2" label="Couleur avec le son" type="color" default="#2a0000" tooltip="Couleur des barres qui dansent par-dessus quand il y a du son.">
+<meta property="sense" label="Sensibilité" type="number" min="1" max="10" default="6" tooltip="Plus c'est haut, plus les petits sons font réagir les LED. Le volume de Windows ne compte pas.">
+<meta property="decay" label="Vitesse de retombée" type="number" min="1" max="20" default="6" tooltip="Vitesse à laquelle les barres redescendent après un son. Bas : elles retombent lentement. Haut : elles retombent d'un coup, c'est plus nerveux.">
+<meta property="bars" label="Nombre de barres" type="number" min="4" max="40" default="16" tooltip="Le son est découpé en barres, des graves à gauche aux aigus à droite. Peu de barres : de larges zones réagissent ensemble. Beaucoup : chaque LED suit son propre son.">
+<meta property="shape" label="Les barres partent" type="combobox" values="Du milieu,Du bas" default="Du milieu" tooltip="« Du milieu » : les barres grandissent vers le haut et le bas, toutes les LED réagissent vite. « Du bas » : comme un égaliseur classique, le haut ne s'allume que sur les sons forts.">
+</head>
+<canvas id="k" width="320" height="200"></canvas>
+<script>
+const k = document.getElementById("k"), x = k.getContext("2d");
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { a = rgb(a); b = rgb(b); return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
+const clamp = (v) => Math.max(0, Math.min(1, v));
+// Niveau d'un groupe de fréquences, comparé à ses propres pointes récentes : 0 = creux, 1 = pointe.
+// Les aigus, toujours plus faibles, bougent donc autant que les basses.
+const follow = () => ({ top: -60, avg: 0, out: 0 });
+const step = (s, f, a, b, all) => {
+  let db = -100; for (let j = a; j < b; j++) db = Math.max(db, f[j]);
+  s.top = Math.max(db, s.top - 0.06, all - 40, -55);
+  const r = clamp(1 - (s.top - db) / (8 + sense * 3)); s.avg += (r - s.avg) * 0.03;
+  const v = clamp(r * 0.6 + (r - s.avg) * 1.2); // un son qui surgit compte plus qu'un son qui dure
+  s.out = v > s.out ? s.out + (v - s.out) * 0.8 : Math.max(v, s.out - decay / 100);
+  return s.out;
+};
+let st = [], all = -100;
+const loop = () => {
+  const f = engine.audio.db, n = Math.round(bars), w = 320 / n;
+  while (st.length < n) st.push(follow()); st.length = n;
+  all = Math.max(...f, all - 0.06);
+  x.fillStyle = c1; x.fillRect(0, 0, 320, 200);
+  for (let i = 0; i < n; i++) {
+    // De 50 Hz à 8 kHz, répartis comme l'oreille les entend
+    const a = Math.floor(Math.pow(160, i / n) - 1), b = Math.max(a + 1, Math.floor(Math.pow(160, (i + 1) / n) - 1));
+    const v = step(st[i], f, a, b, all); if (v < 0.02) continue;
+    const h = v * 200; x.fillStyle = mix(c1, c2, clamp(v * 1.3));
+    x.fillRect(i * w, shape === "Du bas" ? 200 - h : 100 - h / 2, w + 0.5, h);
+  }
+  requestAnimationFrame(loop);
+};
+requestAnimationFrame(loop);
+</script>

@@ -1,0 +1,26 @@
+<head><title>Comètes</title>
+<meta description="Des comètes colorées traversent le setup."/>
+<meta property="rainbow" label="Couleurs aléatoires" type="boolean" default="1" tooltip="Chaque comète a sa propre couleur. Éteins pour choisir une seule couleur.">
+<meta property="col" label="Couleur" type="color" default="#ff3df0" tooltip="Utilisée seulement si « Couleurs aléatoires » est éteint.">
+<meta property="count" label="Nombre" type="number" min="1" max="12" default="4" tooltip="Nombre de comètes visibles en même temps.">
+<meta property="speed" label="Vitesse" type="number" min="1" max="100" default="35" tooltip="Vitesse de déplacement des comètes.">
+</head>
+<canvas id="k" width="320" height="200"></canvas>
+<script>
+const k = document.getElementById("k"), x = k.getContext("2d");
+const loop = (f) => { let t = 0; const g = () => { t += 1 / 60; f(t); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const fill = (c) => { x.fillStyle = c; x.fillRect(0, 0, 320, 200); };
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { a = rgb(a); b = rgb(b); return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
+const mkc = () => ({ x: -30 - Math.random() * 70, y: Math.random() * 200, v: 0.6 + Math.random(), h: Math.random() * 360, r: 12 + Math.random() * 16, d: Math.random() < 0.5 });
+let cs = [], first = true;
+loop(() => {
+  x.fillStyle = "rgba(0,0,0,0.07)"; x.fillRect(0, 0, 320, 200);
+  while (cs.length < count) { const c = mkc(); if (first) c.x = Math.random() * 300; cs.push(c); } first = false; if (cs.length > count) cs.length = count;
+  cs.forEach((c, i) => {
+    c.x += c.v * speed / 10; if (c.x > 380) { cs[i] = mkc(); return; }
+    x.fillStyle = rainbow ? `hsl(${c.h}, 100%, 55%)` : col;
+    x.beginPath(); x.arc(c.d ? 320 - c.x : c.x, c.y, c.r, 0, Math.PI * 2); x.fill();
+  });
+});
+</script>

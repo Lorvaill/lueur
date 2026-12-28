@@ -1,0 +1,27 @@
+<head><title>Ambiance écran</title>
+<meta description="Prolonge les couleurs de l'écran principal."/>
+<meta property="smooth" label="Lissage" type="number" min="0" max="95" default="60" tooltip="Plus c'est haut, plus les couleurs changent en douceur. À 0, elles suivent l'écran sans transition.">
+<meta property="boost" label="Saturation" type="number" min="0" max="100" default="25" tooltip="Ravive les couleurs de l'écran, souvent ternes une fois sur des LED.">
+</head>
+<canvas id="k" width="320" height="200"></canvas>
+<script>
+const k = document.getElementById("k"), x = k.getContext("2d");
+const loop = (f) => { let t = 0; const g = () => { t += 1 / 60; f(t); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const fill = (c) => { x.fillStyle = c; x.fillRect(0, 0, 320, 200); };
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { a = rgb(a); b = rgb(b); return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
+let p = null;
+loop(() => {
+  const s = new Uint8ClampedArray(engine.zone.imagedata), a = 1 - smooth / 100, o = x.createImageData(28, 20);
+  if (!p) p = new Float32Array(28 * 20 * 3);
+  for (let gy = 0; gy < 20; gy++) for (let gx = 0; gx < 28; gx++) {
+    let r = 0, g = 0, b = 0;
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const q = ((gy * 5 + j) * 160 + Math.min(159, Math.floor(gx * 160 / 28) + i)) * 4; r += s[q]; g += s[q + 1]; b += s[q + 2]; }
+    const m = (r + g + b) / 75, u = 1 + boost / 100, c = [r / 25, g / 25, b / 25], n = gy * 28 + gx;
+    for (let e = 0; e < 3; e++) { p[n * 3 + e] += (Math.max(0, Math.min(255, m + (c[e] - m) * u)) - p[n * 3 + e]) * a; o.data[n * 4 + e] = p[n * 3 + e]; }
+    o.data[n * 4 + 3] = 255;
+  }
+  buf.putImageData(o, 0, 0); x.drawImage(small, 0, 0, 28, 20, 0, 0, 320, 200);
+});
+const small = document.createElement("canvas"); small.width = 28; small.height = 20; const buf = small.getContext("2d");
+</script>

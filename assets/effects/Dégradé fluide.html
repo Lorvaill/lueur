@@ -1,0 +1,22 @@
+<head><title>Dégradé fluide</title>
+<meta description="Trois couleurs qui se mélangent lentement."/>
+<meta property="c1" label="Couleur 1" type="color" default="#ff2d78">
+<meta property="c2" label="Couleur 2" type="color" default="#7a2bff">
+<meta property="c3" label="Couleur 3" type="color" default="#00c2ff">
+<meta property="speed" label="Vitesse" type="number" min="0" max="100" default="25" tooltip="Vitesse à laquelle les trois couleurs se mélangent. À 0, l'image est fixe.">
+</head>
+<canvas id="k" width="320" height="200"></canvas>
+<script>
+const k = document.getElementById("k"), x = k.getContext("2d");
+const loop = (f) => { let t = 0; const g = () => { t += 1 / 60; f(t); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const fill = (c) => { x.fillStyle = c; x.fillRect(0, 0, 320, 200); };
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { a = rgb(a); b = rgb(b); return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
+let p = 0;
+const blob = (c, cx, cy, r) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, c); g.addColorStop(1, c + "00"); x.fillStyle = g; x.fillRect(0, 0, 320, 200); };
+loop(() => {
+  p += speed / 2500; fill(c1);
+  blob(c2, 160 + Math.sin(p * 1.3) * 150, 100 + Math.cos(p) * 80, 190);
+  blob(c3, 160 + Math.cos(p * 0.8 + 2) * 150, 100 + Math.sin(p * 1.1 + 1) * 80, 170);
+});
+</script>

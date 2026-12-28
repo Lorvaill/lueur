@@ -1,0 +1,22 @@
+<head><title>Vague arc-en-ciel</title>
+<meta description="Un arc-en-ciel qui traverse tout le setup."/>
+<meta property="speed" label="Vitesse" type="number" min="0" max="100" default="30" tooltip="Vitesse de défilement. À 0, l'arc-en-ciel est fixe.">
+<meta property="width" label="Largeur" type="number" min="20" max="400" default="160" tooltip="Petit : beaucoup de couleurs serrées. Grand : les couleurs s'étalent, tout le setup est presque de la même teinte.">
+<meta property="angle" label="Angle" type="number" min="0" max="360" default="20" tooltip="Direction dans laquelle défile l'arc-en-ciel, en degrés.">
+<meta property="sat" label="Saturation" type="number" min="0" max="100" default="100" tooltip="À 100, couleurs vives. Plus bas, elles tirent vers le blanc.">
+</head>
+<canvas id="k" width="320" height="200"></canvas>
+<script>
+const k = document.getElementById("k"), x = k.getContext("2d");
+const loop = (f) => { let t = 0; const g = () => { t += 1 / 60; f(t); requestAnimationFrame(g); }; requestAnimationFrame(g); };
+const fill = (c) => { x.fillStyle = c; x.fillRect(0, 0, 320, 200); };
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { a = rgb(a); b = rgb(b); return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
+let p = 0;
+loop(() => {
+  p = (p + speed / 40) % 360;
+  const a = angle * Math.PI / 180, c = Math.cos(a) * 190, s = Math.sin(a) * 190, g = x.createLinearGradient(160 - c, 100 - s, 160 + c, 100 + s);
+  for (let i = 0; i <= 16; i++) g.addColorStop(i / 16, `hsl(${(((i / 16) * 380 / width * 360 - p) % 360 + 360) % 360}, ${sat}%, 50%)`);
+  x.fillStyle = g; x.fillRect(0, 0, 320, 200);
+});
+</script>
