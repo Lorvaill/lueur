@@ -1,17 +1,14 @@
 # Lueur
 
-Contrôle RGB de tout le PC, natif, en un seul exécutable Rust. Pas de navigateur embarqué, pas de
-compte, pas de télémétrie. Seul téléchargement possible : le pilote PawnIO, si tu actives la RAM.
+Une alternative à SignalRGB qui consomme beaucoup trop de RAM ? Ici, on a juste ce qu'on veut : on peut gérer ses appareils avec des effets simples. 
+Alors oui, il n'y aura pas tout l'écosystème derrière SignalRGB, mais c'est en Rust, ça pèse rien, ça consomme rien, et ça fait le travail.
+
+
+Si vous n'y connaissez rien, n'hésitez pas à brancher votre assistant IA dessus et il pourra vous aider.
+
+Ci-dessous, les spécifications techniques pour les nerds. Et sinon, allez juste dans releases, prenez la dernière, le .exe, téléchargez et installez.
 
 ## Utilisation
-
-Lance `target\release\lueur.exe`. Au premier démarrage, si SignalRGB est installé, Lueur reprend tes
-plugins, tes effets, ta disposition et l'effet actif (SignalRGB n'est pas modifié).
-
-Le moteur vit dans la zone de notification. Fermer la fenêtre libère toute sa mémoire, les LED
-continuent. « Quitter » dans le menu de l'icône arrête tout.
-
-**Un seul logiciel RGB à la fois.** Tant que `SignalRgb.exe` tourne, Lueur se met en pause tout seul.
 
 ```
 lueur --tray          moteur seul
@@ -35,9 +32,6 @@ lueur cmd {"cmd":"SetEffect","id":"builtin/Feu"}
 | `effets-retires` | effets retirés de la liste (remets-les dans `effects\signalrgb` pour les retrouver) |
 | `sauvegardes` | anciennes configurations |
 | `lueur.log` | journal |
-
-Les plugins et effets copiés appartiennent à leurs auteurs : ils servent sur ton PC, ne les publie pas
-avec Lueur. Ils ne sont pas dans ce dépôt.
 
 ## Pris en charge
 
@@ -82,10 +76,3 @@ La RAM se pilote par un bus réservé aux administrateurs. Lueur reste un progra
 `C:\Program Files\Lueur\lueur-ram.exe`, lancé par la tâche planifiée « Lueur RAM », a ces droits. Il
 n'écrit qu'aux contrôleurs RGB Corsair identifiés avec une somme de contrôle valide. Journal :
 `C:\Program Files\Lueur\ram.log`. « Retirer l'assistant RAM » enlève la tâche et le dossier, pas PawnIO.
-
-## Publier sur GitHub
-
-Le dépôt ne contient que du code de Lueur, plus le module PawnIO (LGPL-2.1, voir `assets/pawnio`).
-N'y ajoute jamais le contenu de `%APPDATA%\Lueur` : il contient les plugins et effets d'autres auteurs.
-
-Voir aussi [la rétro-ingénierie de SignalRGB](docs/RETRO-INGENIERIE.md).
