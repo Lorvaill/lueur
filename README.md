@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" width="120" alt="Logo de Lueur"></p>
+
 # Lueur
 
 Une alternative à SignalRGB qui consomme beaucoup trop de RAM ? Ici, on a juste ce qu'on veut : on peut gérer ses appareils avec des effets simples. 
